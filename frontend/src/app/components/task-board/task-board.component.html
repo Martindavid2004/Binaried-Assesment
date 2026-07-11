@@ -1,0 +1,298 @@
+<div class="board-container animate-fade-in">
+  <!-- Filters Bar -->
+  <div class="filters-bar glass-panel">
+    <div class="filter-search">
+      <svg class="search-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+      </svg>
+      <input 
+        type="text" 
+        [(ngModel)]="searchQuery" 
+        (ngModelChange)="onFilterChange()" 
+        placeholder="Search tasks by title or description..." 
+      />
+    </div>
+
+    <div class="filter-selects">
+      <div class="select-wrapper">
+        <select [(ngModel)]="selectedPriority" (change)="onFilterChange()">
+          <option value="">All Priorities</option>
+          <option value="low">Low Priority</option>
+          <option value="medium">Medium Priority</option>
+          <option value="high">High Priority</option>
+        </select>
+      </div>
+
+      <button class="btn btn-secondary btn-clear" (click)="onClearFilters()" *ngIf="searchQuery || selectedPriority">
+        Clear
+      </button>
+    </div>
+  </div>
+
+  <div *ngIf="errorMessage()" class="alert-error mt-4">
+    {{ errorMessage() }}
+  </div>
+
+  <!-- Kanban Board -->
+  <div class="board-columns" *ngIf="!isLoading(); else loadingTpl">
+    <!-- To Do Column -->
+    <div class="board-column glass-panel">
+      <div class="column-header">
+        <div class="column-title">
+          <span class="column-dot dot-todo"></span>
+          <h3>To Do</h3>
+          <span class="count-badge">{{ getTasksByStatus('todo').length }}</span>
+        </div>
+        <button class="btn-icon add-task-btn" (click)="openCreateDialog('todo')" title="Add task to To Do">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="column-cards">
+        <div class="task-card glass-panel glass-panel-hover" *ngFor="let t of getTasksByStatus('todo')">
+          <div class="card-header">
+            <span class="badge" [class]="'badge-' + t.priority">{{ t.priority }}</span>
+            <div class="card-actions">
+              <button class="btn-icon-sm" (click)="openEditDialog(t)" title="Edit">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                </svg>
+              </button>
+              <button class="btn-icon-sm hover-red" (click)="deleteTask(t._id)" title="Delete">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <h4 class="card-title">{{ t.title }}</h4>
+          <p class="card-desc" *ngIf="t.description">{{ t.description }}</p>
+
+          <div class="card-tags" *ngIf="t.tags && t.tags.length > 0">
+            <span class="tag" *ngFor="let tag of t.tags">#{{ tag }}</span>
+          </div>
+
+          <div class="card-footer">
+            <div class="card-date" [class.date-overdue]="isOverdue(t)">
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" style="width: 0.9rem; height: 0.9rem;">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+              </svg>
+              <span>{{ t.dueDate ? (t.dueDate | date:'mediumDate') : 'No due date' }}</span>
+            </div>
+
+            <div class="status-selector">
+              <select [ngModel]="t.status" (ngModelChange)="changeTaskStatus(t, $event)">
+                <option value="todo">To Do</option>
+                <option value="in-progress">In Progress</option>
+                <option value="in-review">In Review</option>
+                <option value="done">Done</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- In Progress Column -->
+    <div class="board-column glass-panel">
+      <div class="column-header">
+        <div class="column-title">
+          <span class="column-dot dot-progress"></span>
+          <h3>In Progress</h3>
+          <span class="count-badge">{{ getTasksByStatus('in-progress').length }}</span>
+        </div>
+        <button class="btn-icon add-task-btn" (click)="openCreateDialog('in-progress')" title="Add task to In Progress">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="column-cards">
+        <div class="task-card glass-panel glass-panel-hover" *ngFor="let t of getTasksByStatus('in-progress')">
+          <div class="card-header">
+            <span class="badge" [class]="'badge-' + t.priority">{{ t.priority }}</span>
+            <div class="card-actions">
+              <button class="btn-icon-sm" (click)="openEditDialog(t)" title="Edit">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                </svg>
+              </button>
+              <button class="btn-icon-sm hover-red" (click)="deleteTask(t._id)" title="Delete">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <h4 class="card-title">{{ t.title }}</h4>
+          <p class="card-desc" *ngIf="t.description">{{ t.description }}</p>
+
+          <div class="card-tags" *ngIf="t.tags && t.tags.length > 0">
+            <span class="tag" *ngFor="let tag of t.tags">#{{ tag }}</span>
+          </div>
+
+          <div class="card-footer">
+            <div class="card-date" [class.date-overdue]="isOverdue(t)">
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" style="width: 0.9rem; height: 0.9rem;">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+              </svg>
+              <span>{{ t.dueDate ? (t.dueDate | date:'mediumDate') : 'No due date' }}</span>
+            </div>
+
+            <div class="status-selector">
+              <select [ngModel]="t.status" (ngModelChange)="changeTaskStatus(t, $event)">
+                <option value="todo">To Do</option>
+                <option value="in-progress">In Progress</option>
+                <option value="in-review">In Review</option>
+                <option value="done">Done</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- In Review Column -->
+    <div class="board-column glass-panel">
+      <div class="column-header">
+        <div class="column-title">
+          <span class="column-dot dot-review"></span>
+          <h3>In Review</h3>
+          <span class="count-badge">{{ getTasksByStatus('in-review').length }}</span>
+        </div>
+        <button class="btn-icon add-task-btn" (click)="openCreateDialog('in-review')" title="Add task to In Review">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="column-cards">
+        <div class="task-card glass-panel glass-panel-hover" *ngFor="let t of getTasksByStatus('in-review')">
+          <div class="card-header">
+            <span class="badge" [class]="'badge-' + t.priority">{{ t.priority }}</span>
+            <div class="card-actions">
+              <button class="btn-icon-sm" (click)="openEditDialog(t)" title="Edit">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                </svg>
+              </button>
+              <button class="btn-icon-sm hover-red" (click)="deleteTask(t._id)" title="Delete">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <h4 class="card-title">{{ t.title }}</h4>
+          <p class="card-desc" *ngIf="t.description">{{ t.description }}</p>
+
+          <div class="card-tags" *ngIf="t.tags && t.tags.length > 0">
+            <span class="tag" *ngFor="let tag of t.tags">#{{ tag }}</span>
+          </div>
+
+          <div class="card-footer">
+            <div class="card-date" [class.date-overdue]="isOverdue(t)">
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" style="width: 0.9rem; height: 0.9rem;">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+              </svg>
+              <span>{{ t.dueDate ? (t.dueDate | date:'mediumDate') : 'No due date' }}</span>
+            </div>
+
+            <div class="status-selector">
+              <select [ngModel]="t.status" (ngModelChange)="changeTaskStatus(t, $event)">
+                <option value="todo">To Do</option>
+                <option value="in-progress">In Progress</option>
+                <option value="in-review">In Review</option>
+                <option value="done">Done</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Done Column -->
+    <div class="board-column glass-panel">
+      <div class="column-header">
+        <div class="column-title">
+          <span class="column-dot dot-done"></span>
+          <h3>Done</h3>
+          <span class="count-badge">{{ getTasksByStatus('done').length }}</span>
+        </div>
+        <button class="btn-icon add-task-btn" (click)="openCreateDialog('done')" title="Add task to Done">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="column-cards">
+        <div class="task-card glass-panel glass-panel-hover card-done-state" *ngFor="let t of getTasksByStatus('done')">
+          <div class="card-header">
+            <span class="badge badge-done">Done</span>
+            <div class="card-actions">
+              <button class="btn-icon-sm" (click)="openEditDialog(t)" title="Edit">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                </svg>
+              </button>
+              <button class="btn-icon-sm hover-red" (click)="deleteTask(t._id)" title="Delete">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <h4 class="card-title text-strikethrough">{{ t.title }}</h4>
+          <p class="card-desc text-muted" *ngIf="t.description">{{ t.description }}</p>
+
+          <div class="card-tags" *ngIf="t.tags && t.tags.length > 0">
+            <span class="tag" *ngFor="let tag of t.tags">#{{ tag }}</span>
+          </div>
+
+          <div class="card-footer">
+            <div class="card-date date-done">
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" style="width: 0.9rem; height: 0.9rem;">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+              </svg>
+              <span>Completed</span>
+            </div>
+
+            <div class="status-selector">
+              <select [ngModel]="t.status" (ngModelChange)="changeTaskStatus(t, $event)">
+                <option value="todo">To Do</option>
+                <option value="in-progress">In Progress</option>
+                <option value="in-review">In Review</option>
+                <option value="done">Done</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<ng-template #loadingTpl>
+  <div class="loading-container">
+    <div class="spinner-large"></div>
+    <p>Syncing task board...</p>
+  </div>
+</ng-template>
+
+<!-- Task Dialog Overlay -->
+<app-task-dialog 
+  *ngIf="showDialog()" 
+  [task]="editingTask()" 
+  [defaultStatus]="dialogDefaultStatus"
+  (save)="saveTask($event)" 
+  (close)="closeDialog()"
+></app-task-dialog>

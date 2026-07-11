@@ -1,0 +1,98 @@
+<div class="modal-overlay" (click)="onCancel()">
+  <div class="modal-card glass-panel animate-slide-up" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h2>{{ task ? 'Edit Task' : 'Create New Task' }}</h2>
+      <button class="btn-icon" (click)="onCancel()">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" style="width: 1.25rem; height: 1.25rem;">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+
+    <form [formGroup]="taskForm" (ngSubmit)="onSubmit()" class="modal-form">
+      <div class="form-group">
+        <label for="title">Task Title *</label>
+        <input 
+          type="text" 
+          id="title" 
+          formControlName="title" 
+          placeholder="What needs to be done?" 
+          [class.input-error]="taskForm.get('title')?.touched && taskForm.get('title')?.invalid"
+        />
+        <span class="error-text" *ngIf="taskForm.get('title')?.touched && taskForm.get('title')?.errors?.['required']">
+          Task title is required.
+        </span>
+        <span class="error-text" *ngIf="taskForm.get('title')?.touched && taskForm.get('title')?.errors?.['maxlength']">
+          Title cannot exceed 100 characters.
+        </span>
+      </div>
+
+      <div class="form-group">
+        <label for="description">Description</label>
+        <textarea 
+          id="description" 
+          formControlName="description" 
+          placeholder="Provide more context or notes about this task..." 
+          rows="3"
+          [class.input-error]="taskForm.get('description')?.touched && taskForm.get('description')?.invalid"
+        ></textarea>
+        <span class="error-text" *ngIf="taskForm.get('description')?.touched && taskForm.get('description')?.errors?.['maxlength']">
+          Description cannot exceed 1000 characters.
+        </span>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group flex-1">
+          <label for="status">Status</label>
+          <select id="status" formControlName="status">
+            <option value="todo">To Do</option>
+            <option value="in-progress">In Progress</option>
+            <option value="in-review">In Review</option>
+            <option value="done">Done</option>
+          </select>
+        </div>
+
+        <div class="form-group flex-1">
+          <label for="priority">Priority</label>
+          <select id="priority" formControlName="priority">
+            <option value="low">Low</option>
+            <option value="medium">Medium</option>
+            <option value="high">High</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="dueDate">Due Date</label>
+        <input type="date" id="dueDate" formControlName="dueDate" />
+      </div>
+
+      <div class="form-group">
+        <label for="tagInput">Tags</label>
+        <div class="tag-input-row">
+          <input 
+            type="text" 
+            id="tagInput" 
+            formControlName="tagInput" 
+            placeholder="Add tags (press Enter or click +)" 
+            (keydown.enter)="addTag($event)"
+          />
+          <button type="button" class="btn btn-secondary btn-plus" (click)="addTag()">+</button>
+        </div>
+        <div class="dialog-tags" *ngIf="tags.length > 0">
+          <span class="tag-badge" *ngFor="let t of tags; let i = index">
+            {{ t }}
+            <span class="tag-remove" (click)="removeTag(i)">×</span>
+          </span>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" (click)="onCancel()">Cancel</button>
+        <button type="submit" class="btn btn-primary">
+          {{ task ? 'Save Changes' : 'Create Task' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

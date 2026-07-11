@@ -1,0 +1,199 @@
+<div class="dashboard-container animate-fade-in" *ngIf="!isLoading(); else loadingTpl">
+  <!-- Greeting -->
+  <div class="welcome-banner glass-panel">
+    <div class="welcome-text">
+      <h1>Hello, {{ authService.currentUser()?.name }}!</h1>
+      <p>Here's a breakdown of your team's workspace and tasks. Keep up the great pace!</p>
+    </div>
+    <div class="welcome-action">
+      <a routerLink="/board" class="btn btn-primary">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" style="width: 1.2rem; height: 1.2rem;">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+        </svg>
+        <span>Manage Tasks</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- Stats Grid -->
+  <div class="stats-grid" *ngIf="stats() as s">
+    <!-- Card 1 -->
+    <div class="stat-card glass-panel glass-panel-hover">
+      <div class="stat-icon icon-total">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+        </svg>
+      </div>
+      <div class="stat-details">
+        <h3>Total Tasks</h3>
+        <p class="stat-value">{{ s.totalTasks }}</p>
+      </div>
+    </div>
+
+    <!-- Card 2 -->
+    <div class="stat-card glass-panel glass-panel-hover">
+      <div class="stat-icon icon-progress">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+        </svg>
+      </div>
+      <div class="stat-details">
+        <h3>In Progress</h3>
+        <p class="stat-value">{{ s.statusCounts['in-progress'] }}</p>
+      </div>
+    </div>
+
+    <!-- Card 3 -->
+    <div class="stat-card glass-panel glass-panel-hover">
+      <div class="stat-icon icon-rate">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+      </div>
+      <div class="stat-details">
+        <h3>Completion Rate</h3>
+        <p class="stat-value">{{ s.completionRate }}%</p>
+        <div class="progress-bar-container mini">
+          <div class="progress-bar" [style.width.%]="s.completionRate" style="background: var(--done)"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Card 4 -->
+    <div class="stat-card glass-panel glass-panel-hover" [class.overdue-alert]="s.overdueCount > 0">
+      <div class="stat-icon icon-overdue">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+      </div>
+      <div class="stat-details">
+        <h3>Overdue Tasks</h3>
+        <p class="stat-value">{{ s.overdueCount }}</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Grid (Charts + Deadlines) -->
+  <div class="dashboard-grid" *ngIf="stats() as s">
+    <!-- Charts Column -->
+    <div class="chart-section glass-panel">
+      <h2>Task Breakdown</h2>
+      
+      <!-- Status Summary -->
+      <div class="chart-block">
+        <h3>Status Breakdown</h3>
+        
+        <div class="metric-row">
+          <div class="metric-info">
+            <span>To Do</span>
+            <span>{{ s.statusCounts['todo'] }} / {{ s.totalTasks }} ({{ getStatusPercent(s.statusCounts['todo']) }}%)</span>
+          </div>
+          <div class="progress-bar-container">
+            <div class="progress-bar" [style.width.%]="getStatusPercent(s.statusCounts['todo'])" style="background: var(--todo)"></div>
+          </div>
+        </div>
+
+        <div class="metric-row">
+          <div class="metric-info">
+            <span>In Progress</span>
+            <span>{{ s.statusCounts['in-progress'] }} / {{ s.totalTasks }} ({{ getStatusPercent(s.statusCounts['in-progress']) }}%)</span>
+          </div>
+          <div class="progress-bar-container">
+            <div class="progress-bar" [style.width.%]="getStatusPercent(s.statusCounts['in-progress'])" style="background: var(--in-progress)"></div>
+          </div>
+        </div>
+
+        <div class="metric-row">
+          <div class="metric-info">
+            <span>In Review</span>
+            <span>{{ s.statusCounts['in-review'] }} / {{ s.totalTasks }} ({{ getStatusPercent(s.statusCounts['in-review']) }}%)</span>
+          </div>
+          <div class="progress-bar-container">
+            <div class="progress-bar" [style.width.%]="getStatusPercent(s.statusCounts['in-review'])" style="background: var(--in-review)"></div>
+          </div>
+        </div>
+
+        <div class="metric-row">
+          <div class="metric-info">
+            <span>Done</span>
+            <span>{{ s.statusCounts['done'] }} / {{ s.totalTasks }} ({{ getStatusPercent(s.statusCounts['done']) }}%)</span>
+          </div>
+          <div class="progress-bar-container">
+            <div class="progress-bar" [style.width.%]="getStatusPercent(s.statusCounts['done'])" style="background: var(--done)"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Priority Distribution -->
+      <div class="chart-block mt-4">
+        <h3>Priority Distribution</h3>
+        
+        <div class="metric-row">
+          <div class="metric-info">
+            <span>Low Priority</span>
+            <span>{{ s.priorityCounts['low'] }} ({{ getPriorityPercent(s.priorityCounts['low']) }}%)</span>
+          </div>
+          <div class="progress-bar-container">
+            <div class="progress-bar" [style.width.%]="getPriorityPercent(s.priorityCounts['low'])" style="background: var(--priority-low)"></div>
+          </div>
+        </div>
+
+        <div class="metric-row">
+          <div class="metric-info">
+            <span>Medium Priority</span>
+            <span>{{ s.priorityCounts['medium'] }} ({{ getPriorityPercent(s.priorityCounts['medium']) }}%)</span>
+          </div>
+          <div class="progress-bar-container">
+            <div class="progress-bar" [style.width.%]="getPriorityPercent(s.priorityCounts['medium'])" style="background: var(--priority-medium)"></div>
+          </div>
+        </div>
+
+        <div class="metric-row">
+          <div class="metric-info">
+            <span>High Priority</span>
+            <span>{{ s.priorityCounts['high'] }} ({{ getPriorityPercent(s.priorityCounts['high']) }}%)</span>
+          </div>
+          <div class="progress-bar-container">
+            <div class="progress-bar" [style.width.%]="getPriorityPercent(s.priorityCounts['high'])" style="background: var(--priority-high)"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Upcoming deadlines -->
+    <div class="upcoming-section glass-panel">
+      <h2>Upcoming Deadlines (7 Days)</h2>
+      
+      <div class="upcoming-list" *ngIf="s.upcomingTasks.length > 0; else noDeadlinesTpl">
+        <div class="upcoming-item glass-panel glass-panel-hover" *ngFor="let t of s.upcomingTasks" routerLink="/board">
+          <div class="upcoming-info">
+            <h4>{{ t.title }}</h4>
+            <div class="upcoming-meta">
+              <span class="badge" [class]="'badge-' + t.status">{{ t.status | uppercase }}</span>
+              <span class="badge" [class]="'badge-' + t.priority">{{ t.priority | uppercase }}</span>
+            </div>
+          </div>
+          <div class="upcoming-date text-danger">
+            {{ t.dueDate | date:'mediumDate' }}
+          </div>
+        </div>
+      </div>
+
+      <ng-template #noDeadlinesTpl>
+        <div class="empty-state">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <p>No critical tasks due in the next 7 days.</p>
+        </div>
+      </ng-template>
+    </div>
+  </div>
+</div>
+
+<ng-template #loadingTpl>
+  <div class="loading-container">
+    <div class="spinner-large"></div>
+    <p>Loading dashboard workspace...</p>
+  </div>
+</ng-template>
